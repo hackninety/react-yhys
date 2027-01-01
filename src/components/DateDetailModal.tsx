@@ -26,7 +26,7 @@ import {
   type Hexagram64,
 } from '../data/hexagrams64'
 import { getCurrentAlgorithm } from '../algorithms/registry'
-import { HEXAGRAM_INTERPRETATIONS } from '../data/hexagramInterpretations'
+import { HEXAGRAM_INTERPRETATIONS, type HexagramInterpretation } from '../data/hexagramInterpretations'
 
 import type { LvLv } from '../utils/lvlv'
 import './DateDetailModal.css'
@@ -156,7 +156,7 @@ export function DateDetailModal({ date: selectedDay, huangjiYear, onClose }: Dat
   const [selectedLvlvPillar, setSelectedLvlvPillar] = useState<string | null>(null)
   
   // 卦象解读弹窗状态
-  const [selectedHexagram, setSelectedHexagram] = useState<{level: string, hex: Hexagram64, interpretation: any} | null>(null)
+  const [selectedHexagram, setSelectedHexagram] = useState<{level: string, hex: Hexagram64, interpretation: HexagramInterpretation | undefined} | null>(null)
   
   // 声音唱和弹窗状态
   const [selectedChanghe, setSelectedChanghe] = useState<{type: 'tian'|'di', data: TianSheng|DiYin} | null>(null)

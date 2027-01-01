@@ -29,16 +29,20 @@
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
     "prepare": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
     "preview": "vite preview",
-    "lint": "eslint ."
+    "lint": "eslint . --max-warnings 0",
+    "test": "node --test tests/calendar.test.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
+    "eslint": "10.17.0",
     "lunisolar": "^2.6.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "~5.6.2",
+    "typescript-eslint": "8.79.0",
     "vite": "7.3.8"
   }
 }

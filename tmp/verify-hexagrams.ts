@@ -2,40 +2,37 @@
  * 皇极经世卦象算法验证脚本
  * 
  * 用已知锚点（各家共识 + 黄畿原文明确规定）验证代码输出是否正确
- * 运行方式：npx tsx tmp/verify-hexagrams.ts
+ * 运行方式：pnpm test
  */
 
 import {
   getHexagram64,
   changeYao,
-  getYunHexagram,
   getYunHexagramByGlobal,
   getYunHexagramDetailByGlobal,
-  getShiHexagram,
-  getShiHexagramByGlobal,
   getShiHexagramByYear,
-  getSuiHexagram,
   getYueHexagram,
   getRiHexagram,
   getHuiHexagram,
   isFourPrincipalHexagram,
-  TWELVE_SOVEREIGN_HEXAGRAMS,
 } from '../src/data/hexagrams64'
 import { getYearLv, getMonthLv, getDayLv, getHourLv, TWELVE_LVLV } from '../src/utils/lvlv'
 import { TEN_TIAN_SHENG, TWELVE_DI_YIN, getTianSheng, getDiYin } from '../src/utils/changhe'
-import { switchAlgorithm } from '../src/algorithms/registry'
+import { huangjiAlgorithm } from '../src/algorithms/huangji'
+import { zhubiAlgorithm } from '../src/algorithms/zhubi'
+import type { HexagramAlgorithm } from '../src/algorithms/types'
 
 // ============================================================
 // 工具：彩色输出
 // ============================================================
-export function runSuite(algoName: '黄畿' | '祝泌'): number {
-  switchAlgorithm(algoName)
+// 直接测试各算法，不依赖线上是否开放切换。两套算法共享运、世的推演规则。
+export function runSuite(algorithm: HexagramAlgorithm): number {
+  const algoName = algorithm.name
   console.log(`\n\n\n${'#'.repeat(80)}`)
   console.log(`### 当前测试算法: ${algoName} ###`)
   console.log(`${'#'.repeat(80)}\n`)
 let passCount = 0
 let failCount = 0
-let warnCount = 0
 
 function pass(msg: string) {
   passCount++
@@ -44,10 +41,6 @@ function pass(msg: string) {
 function fail(msg: string) {
   failCount++
   console.log(`  ❌ ${msg}`)
-}
-function warn(msg: string) {
-  warnCount++
-  console.log(`  ⚠️  ${msg}`)
 }
 function section(title: string) {
   console.log(`\n${'═'.repeat(60)}`)
@@ -126,15 +119,12 @@ if (yunPassCount === 30) pass(`午会30运全部正确 (${yunPassCount}/30)`)
 // ============================================================
 section('三、当前时段运卦验证（1744-2103 → 运192）')
 
-const yun192 = getYunHexagramByGlobal(192)
-if (algoName === '黄畿') {
-  if (yun192.name === '姤') {
-    pass(`运192（1744-2103）= ${yun192.name} ${yun192.unicode}  ← 各家共识✓`)
-  } else {
-    fail(`运192：期望 姤，实际 ${yun192.name}`)
-  }
+// 午会第十二运（下标从零开始）
+const yun192 = algorithm.getYunHexagram(6, 11)
+if (yun192.name === '姤') {
+  pass(`运192（1744-2103）= ${yun192.name} ${yun192.unicode}`)
 } else {
-  warn(`祝泌独立体系下，运192由挂一图转换为 = ${yun192.name} ${yun192.unicode}`)
+  fail(`运192：期望 姤，实际 ${yun192.name}`)
 }
 
 const yun192detail = getYunHexagramDetailByGlobal(192)
@@ -158,23 +148,14 @@ const huangji2026 = 2026 + 67017 // = 69043
 const shi2026 = Math.ceil(huangji2026 / 30)
 console.log(`  📊 2026年皇极年份: ${huangji2026}, 世编号: ${shi2026}`)
 
-const shiHex = getShiHexagramByYear(huangji2026)
-if (algoName === '黄畿') {
-  if (shiHex.name === '鼎') {
-    pass(`2026年世卦 = ${shiHex.name} ${shiHex.unicode} (火风鼎) ← 各家共识✓`)
-  } else {
-    fail(`2026年世卦：期望 鼎，实际 ${shiHex.name}`)
-  }
+const shiInYun2026 = (shi2026 - 1) % 12
+const shiHex = algorithm.getShiHexagram(6, 11, shiInYun2026)
+if (shiHex.name === '鼎') {
+  pass(`2026年世卦 = ${shiHex.name} ${shiHex.unicode}`)
 } else {
-  // 祝泌世卦由贞悔合体得出，非鼎
-  warn(`祝泌2026年世卦独立体系推演为 = ${shiHex.name} ${shiHex.unicode}`)
+  fail(`2026年世卦：期望 鼎，实际 ${shiHex.name}`)
 }
 
-// 验证世卦由运卦姤变五爻得来
-// shi2026 = 2302, 在运内位置: shiInYun = (2302-1) % 12 = 2301 % 12 = 11
-// 甲子世index = floor(11/2) = 5 → 变第6爻（上爻）
-// 但共识说是变五爻得鼎... 让我们具体看
-const shiInYun2026 = (shi2026 - 1) % 12
 const jiaziShi2026 = Math.floor(shiInYun2026 / 2)
 console.log(`  📊 世在运内位置: ${shiInYun2026}, 甲子世序号: ${jiaziShi2026}, 变第${jiaziShi2026 + 1}爻`)
 
@@ -190,26 +171,23 @@ if (ding_hex.name === '鼎') {
 }
 
 // ============================================================
-// 五、岁卦验证 — 2026年
-//     流派A（祝泌先天60卦平推法）：同人
-//     流派B（黄畿世卦爻变法）：大有 ← 本项目应得出此结果
+// 五、岁卦验证。1984 至 2043 年两派均从鼎起算，跨甲子后锚点不同。
+// 参见 docs/起卦算法原理.md 与 src/algorithms/zhubi.ts 的跨甲子示例。
 // ============================================================
-section('五、岁卦（值年卦）验证 — 2026年')
+section('五、岁卦（值年卦）验证')
 
-const sui2026 = getSuiHexagram(2026)
-console.log(`  📊 2026年岁卦 = ${sui2026.name} ${sui2026.unicode}`)
-
-if (algoName === '黄畿') {
-  if (sui2026.name === '大有') {
-    pass(`2026年岁卦 = 大有 ← 黄畿爻变法（鼎变初爻）✓`)
+const yearAnchors: [number, string][] = [
+  [1924, algoName === '黄畿' ? '巽' : '鼎'],
+  [1984, '鼎'],
+  [2026, '同人'],
+  [2044, algoName === '黄畿' ? '大过' : '鼎'],
+]
+for (const [year, expected] of yearAnchors) {
+  const actual = algorithm.getSuiHexagram(year).name
+  if (actual === expected) {
+    pass(`${year}年（${algoName}）岁卦 = ${actual}`)
   } else {
-    fail(`2026年（黄畿）岁卦：期望 大有，实际 ${sui2026.name}`)
-  }
-} else {
-  if (sui2026.name === '同人') {
-    pass(`2026年岁卦 = 同人 ← 祝泌平推法精确命中！`)
-  } else {
-    fail(`2026年（祝泌）岁卦：期望 同人，实际 ${sui2026.name}`)
+    fail(`${year}年（${algoName}）岁卦：期望 ${expected}，实际 ${actual}`)
   }
 }
 
@@ -229,7 +207,7 @@ console.log(`\n  📊 验证连续年份岁卦不重复（2020-2030）:`)
 let prevName = ''
 let duplicateYears = false
 for (let y = 2020; y <= 2030; y++) {
-  const sui = getSuiHexagram(y)
+  const sui = algorithm.getSuiHexagram(y)
   const isDup = sui.name === prevName
   if (isDup) duplicateYears = true
   console.log(`     ${y}年 → ${sui.name} ${sui.unicode}${isDup ? ' ⚠️ 与上年重复!' : ''}`)
@@ -383,7 +361,7 @@ for (const [binary, name] of fourPrincipal) {
 console.log(`\n  📊 验证1984-2043整个甲子年间岁卦无四正卦:`)
 let fourPrincipalAppeared = false
 for (let y = 1984; y <= 2043; y++) {
-  const sui = getSuiHexagram(y)
+  const sui = algorithm.getSuiHexagram(y)
   if (isFourPrincipalHexagram(sui.binary)) {
     fourPrincipalAppeared = true
     fail(`${y}年岁卦 = ${sui.name}(四正卦) ← 不应出现！`)
@@ -450,7 +428,7 @@ for (const check of historicalChecks) {
   const shiNum = Math.ceil(hj / 30)
   const yunHex = getYunHexagramByGlobal(yunNum)
   const shiHex = getShiHexagramByYear(hj)
-  const suiHex = getSuiHexagram(check.year)
+  const suiHex = algorithm.getSuiHexagram(check.year)
 
   console.log(`  📊 ${check.year}年(${check.description}):`)
   console.log(`     运${yunNum} = ${yunHex.name} ${yunHex.unicode}` +
@@ -639,26 +617,13 @@ console.log(`  📋 验证报告总结`)
 console.log('═'.repeat(60))
 console.log(`  ✅ 通过: ${passCount}`)
 console.log(`  ❌ 失败: ${failCount}`)
-console.log(`  ⚠️  警告: ${warnCount}`)
 console.log('═'.repeat(60))
-
-if (failCount === 0) {
-  console.log('\n  🎉 全部验证通过！算法与黄畿原文及各家共识完全一致。')
-} else {
-  console.log(`\n  ⚠️  有 ${failCount} 项验证未通过，需要进一步排查。`)
-}
 
   return failCount
 }
 
-const failHuangji = runSuite('黄畿')
-const failZhubi = runSuite('祝泌')
-
+const failHuangji = runSuite(huangjiAlgorithm)
+const failZhubi = runSuite(zhubiAlgorithm)
 if (failHuangji > 0 || failZhubi > 0) {
-  console.log(`\n❌ 双算法验证失败！（黄畿: ${failHuangji} 处，祝泌: ${failZhubi} 处）`)
-  process.exit(1)
-} else {
-  console.log('\n🎉 双算法全部验证通过！项目实现终极进化！')
-  process.exit(0)
+  throw new Error(`卦象回归失败（黄畿 ${failHuangji} 处，祝泌 ${failZhubi} 处）`)
 }
-

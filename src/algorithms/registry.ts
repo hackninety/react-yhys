@@ -22,7 +22,7 @@ function getInitialAlgorithm(): HexagramAlgorithm {
   try {
     const saved = localStorage.getItem(ALGORITHM_KEY)
     if (saved === '祝泌') return zhubiAlgorithm
-  } catch (e) {
+  } catch {
     // 忽略 localStorage 错误
   }
   return huangjiAlgorithm
@@ -44,7 +44,7 @@ export function switchAlgorithm(name: AlgorithmName) {
   currentAlgorithm = name === '黄畿' ? huangjiAlgorithm : zhubiAlgorithm
   try {
     localStorage.setItem(ALGORITHM_KEY, name)
-  } catch (e) {
+  } catch {
     // ignore
   }
   listeners.forEach(fn => fn())

@@ -160,8 +160,8 @@ export function AIAnalysisModal({ isOpen, onClose, algorithmName }: AIAnalysisMo
 
       setResultJson(JSON.stringify(result, null, 2))
       setIsCopied(false)
-    } catch (err: any) {
-      setErrorMsg(`生成出错: ${err.message}`)
+    } catch (err) {
+      setErrorMsg(`生成出错: ${err instanceof Error ? err.message : String(err)}`)
     }
   }
 
@@ -266,8 +266,8 @@ export function AIAnalysisModal({ isOpen, onClose, algorithmName }: AIAnalysisMo
 
       setResultJson(JSON.stringify(result, null, 2))
       setIsCopied(false)
-    } catch (err: any) {
-      setErrorMsg(`生成出错: ${err.message}`)
+    } catch (err) {
+      setErrorMsg(`生成出错: ${err instanceof Error ? err.message : String(err)}`)
     }
   }
 
@@ -287,7 +287,7 @@ export function AIAnalysisModal({ isOpen, onClose, algorithmName }: AIAnalysisMo
       await navigator.clipboard.writeText(compressed)
       setIsCopied(true)
       setTimeout(() => setIsCopied(false), 2000)
-    } catch (err) {
+    } catch {
       setErrorMsg('复制失败，请手动选择复制')
     }
   }

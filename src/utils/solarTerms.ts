@@ -52,7 +52,7 @@ function utcMsFromGregorian(y: number, m: number, d: number): number {
 /** UTC 毫秒 → 按东八区取的外推格里历民用日期 */
 function cstDateFromUtcMs(ms: number): { y: number; m: number; d: number } {
   const jdn = Math.floor((ms + 8 * 3600000) / MS_PER_DAY) + 2440588;
-  let a = jdn + 32044;
+  const a = jdn + 32044;
   const b = Math.floor((4 * a + 3) / 146097);
   const c = a - Math.floor((146097 * b) / 4);
   const dd = Math.floor((4 * c + 3) / 1461);

@@ -65,6 +65,8 @@ import { AlgorithmSwitch } from './AlgorithmSwitch'
 import { subscribeAlgorithm, getAlgorithmSnapshot } from '../algorithms/registry'
 import './Calendar.css'
 
+const TITLE_SEPARATOR = '\u3000·\u3000'
+
 interface CalendarProps {
   yearIndex: number
   onYearChange: (year: number) => void
@@ -343,7 +345,7 @@ export default function Calendar({
       const hui = position.hui ?? 0
       const huiBranch = getBranch(hui)
       const huiHexagram = getHuiHexagram(hui)
-      return `日${position.yuan + 1}（元）　·　月${huiBranch}${hui + 1} ${huiHexagram.unicode}${huiHexagram.name}（会）`
+      return `日${position.yuan + 1}（元）${TITLE_SEPARATOR}月${huiBranch}${hui + 1} ${huiHexagram.unicode}${huiHexagram.name}（会）`
     }
     if (zoomLevel === 'yun' && yunData) {
       const hui = position.hui ?? 0
@@ -353,7 +355,7 @@ export default function Calendar({
       const yunStem = getStem(globalYun - 1)
       const huiHexagram = getHuiHexagram(hui)
       const yunHexagram = getYunHexagramByGlobal(globalYun)
-      return `月${huiBranch}${hui + 1} ${huiHexagram.unicode}${huiHexagram.name}　·　星${yunStem}${globalYun} ${yunHexagram.unicode}${yunHexagram.name}`
+      return `月${huiBranch}${hui + 1} ${huiHexagram.unicode}${huiHexagram.name}${TITLE_SEPARATOR}星${yunStem}${globalYun} ${yunHexagram.unicode}${yunHexagram.name}`
     }
     if (zoomLevel === 'shi' && viewData) {
       const hui = position.hui ?? 0
@@ -365,7 +367,7 @@ export default function Calendar({
       const shiBranch = getBranch(globalShi - 1)
       const yunHexagram = getYunHexagramByGlobal(globalYun)
       const shiHexagram = getShiHexagramByGlobal(globalShi)
-      return `星${yunStem}${globalYun} ${yunHexagram.unicode}${yunHexagram.name}　·　辰${shiBranch}${globalShi} ${shiHexagram.unicode}${shiHexagram.name}`
+      return `星${yunStem}${globalYun} ${yunHexagram.unicode}${yunHexagram.name}${TITLE_SEPARATOR}辰${shiBranch}${globalShi} ${shiHexagram.unicode}${shiHexagram.name}`
     }
     if (zoomLevel === 'nian' && yearData) {
       const { state } = yearData
@@ -374,7 +376,7 @@ export default function Calendar({
       const shiHexagram = getShiHexagramByGlobal(state.globalShi)
       const currentSui = state.yearInCycle + 1
       const suiHex = getSuiHexagram(suiToGregorianYear(currentSui))
-      return `星${state.yunStem}${state.globalYun} ${yunHexagram.unicode}${yunHexagram.name}　·　辰${state.shiBranch}${state.globalShi} ${shiHexagram.unicode}${shiHexagram.name}　·　岁${jiazi} ${suiHex.unicode}${suiHex.name}`
+      return `星${state.yunStem}${state.globalYun} ${yunHexagram.unicode}${yunHexagram.name}${TITLE_SEPARATOR}辰${state.shiBranch}${state.globalShi} ${shiHexagram.unicode}${shiHexagram.name}${TITLE_SEPARATOR}岁${jiazi} ${suiHex.unicode}${suiHex.name}`
     }
     return viewData?.title ?? ''
   }
@@ -460,7 +462,7 @@ export default function Calendar({
           </button>
         </span>
         <span className="xiali-ref">
-          <span className="xiali-year">夏历　<span>{todayInfo.yearGanZhi}年</span> <span>{getMonthGanZhi(todayInfo.date)}月</span> <span>{todayInfo.dayGanZhi}日</span> <span>{todayInfo.hourGanZhi}时</span></span>
+          <span className="xiali-year">夏历{'\u3000'}<span>{todayInfo.yearGanZhi}年</span> <span>{getMonthGanZhi(todayInfo.date)}月</span> <span>{todayInfo.dayGanZhi}日</span> <span>{todayInfo.hourGanZhi}时</span></span>
         </span>
       </div>
 

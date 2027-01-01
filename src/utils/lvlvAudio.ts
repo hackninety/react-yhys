@@ -13,16 +13,15 @@ const BASE_FREQ = 130.81;
 // 实际算法中，为了保持在同一个八度内（即频率在 BASE_FREQ * 1 到 BASE_FREQ * 2 之间），
 // 我们统一定义生律规则：乘 3/2（上五度），若结果超过 2 倍基频，则减半（即乘 3/4，下四度）。
 function generateFrequencies(): number[] {
-  const freqs = new Array(12);
   let currentFreq = BASE_FREQ;
   
   // 十二律生成顺序（生律次序）：
   // 黄钟(0) -> 林钟(7) -> 太簇(2) -> 南吕(9) -> 姑洗(4) -> 应钟(11) ->
   // 蕤宾(6) -> 大吕(1) -> 夷则(8) -> 夹钟(3) -> 无射(10) -> 仲吕(5)
   const order = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
-  
-  for (let i = 0; i < 12; i++) {
-    const idx = order[i];
+  const freqs = Array.from({ length: order.length }, () => 0);
+
+  for (const idx of order) {
     freqs[idx] = currentFreq;
     
     // 计算下一个音
@@ -45,7 +44,10 @@ let isAborted = false;  // 用于中断 playFourPillarsLv 循环
 
 function getAudioContext(): AudioContext {
   if (!audioCtx) {
-    audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const audioWindow = window as typeof window & { webkitAudioContext?: typeof AudioContext };
+    const AudioContextConstructor = audioWindow.AudioContext || audioWindow.webkitAudioContext;
+    if (!AudioContextConstructor) throw new Error('当前浏览器不支持 Web Audio');
+    audioCtx = new AudioContextConstructor();
   }
   if (audioCtx.state === 'suspended') {
     audioCtx.resume();
@@ -62,13 +64,13 @@ export function stopLvlvAudio() {
       // 快速淡出，避免爆音
       gain.gain.cancelScheduledValues(now);
       gain.gain.setTargetAtTime(0, now, 0.05);
-    } catch(_e) { /* node may already be disconnected */ }
+    } catch { /* node may already be disconnected */ }
   });
 
   currentOscillators.forEach(osc => {
     try {
       osc.stop(now + 0.1);
-    } catch(_e) { /* node may already have stopped */ }
+    } catch { /* node may already have stopped */ }
   });
   
   currentOscillators = [];

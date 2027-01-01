@@ -5,7 +5,6 @@
  * 用于将公历日期转换为农历日期（几月初几格式）
  */
 
-// @ts-ignore lunisolar 没有类型声明
 import lunisolar from 'lunisolar'
 
 // 农历月份中文名

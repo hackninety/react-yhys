@@ -646,7 +646,7 @@ export function getYueHexagram(monthGanZhiIndex: number): Hexagram64 {
   // 锚点：甲子月 = 复卦（与日卦相同）
   const JIAZI_INDEX = 30 // 复卦在60卦序中的索引
   
-  let ganzhiIndex = ((monthGanZhiIndex % 60) + 60) % 60
+  const ganzhiIndex = ((monthGanZhiIndex % 60) + 60) % 60
   const index = (JIAZI_INDEX + ganzhiIndex) % 60
   
   const binary = XIANTIAN_60_SEQUENCE[index]
@@ -797,7 +797,7 @@ export function getRiHexagram(dayGanZhiIndex: number): Hexagram64 {
   // 甲子(0) → 复卦(索引30)
   // 乙丑(1) → 颐卦(索引31)
   // ...循环
-  let ganzhiIndex = ((dayGanZhiIndex % 60) + 60) % 60
+  const ganzhiIndex = ((dayGanZhiIndex % 60) + 60) % 60
   const index = (JIAZI_INDEX + ganzhiIndex) % 60
   
   const binary = XIANTIAN_60_SEQUENCE[index]
