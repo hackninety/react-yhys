@@ -4,7 +4,7 @@
  * 同时对比自己算法版和插件版的八字
  */
 
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { getDateDetail, type BaziPillar } from '../utils/lunar'
 import { getYearGanZhi, getMonthGanZhi, getHourGanZhi, getGanZhi, getHuangjiMonthGanZhi } from '../utils/ganzhi'
 import { getYearLv, getMonthLv, getDayLv, getHourLvByDate } from '../utils/lvlv'
@@ -163,6 +163,16 @@ export function DateDetailModal({ date: selectedDay, huangjiYear, onClose }: Dat
   
   // 完整版声音唱和矩阵状态
   const [showChangheMatrix, setShowChangheMatrix] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const node = dialog.current!
+    const source = document.activeElement
+    node.showModal()
+    return () => {
+      node.close()
+      if (source instanceof HTMLElement && source.isConnected) source.focus({ preventScroll: true })
+    }
+  }, [])
 
 
   // 播放状态
@@ -331,10 +341,15 @@ export function DateDetailModal({ date: selectedDay, huangjiYear, onClose }: Dat
   
   
   return (
-    <>
-    <div className="date-detail-overlay" onClick={onClose}>
+    <dialog ref={dialog} className="date-detail-overlay" aria-label="日期详情"
+      onCancel={event => {
+        event.preventDefault()
+        if (showChangheMatrix) setShowChangheMatrix(false)
+        else onClose()
+      }}
+      onClick={event => { if (event.target === event.currentTarget) onClose() }}>
       <div className="date-detail-modal" onClick={e => e.stopPropagation()}>
-        <button className="close-btn" onClick={onClose}>×</button>
+        <button className="close-btn" aria-label="关闭日期详情" onClick={onClose}>×</button>
         
         <div className="modal-header">
           <h2>日期详情</h2>
@@ -676,8 +691,6 @@ export function DateDetailModal({ date: selectedDay, huangjiYear, onClose }: Dat
           )}
         </div>
       </div>
-    </div>
-      
     {showChangheMatrix && (
       <ChangheMatrix 
         onClose={() => setShowChangheMatrix(false)} 
@@ -685,7 +698,7 @@ export function DateDetailModal({ date: selectedDay, huangjiYear, onClose }: Dat
         highlightDi={changhe.diYin.index}
       />
     )}
-    </>
+    </dialog>
   )
 }
 

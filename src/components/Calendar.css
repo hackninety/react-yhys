@@ -1214,3 +1214,84 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.calendar { --color-text-dim: #b2b2c2; min-width: 0; }
+.months-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.month-card { min-width: 0; container-type: inline-size; padding: clamp(.55rem, 2.5vw, 1rem); }
+.month-card .days-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .25rem; min-width: 0; }
+button.day-cell {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: 2px 0;
+  border: 1px solid transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+button.day-cell .day-number { white-space: nowrap; font-size: .875rem; line-height: 1.25; opacity: 1; }
+button.day-cell.has-term .day-number { font-size: .8rem; opacity: 1; }
+button.day-cell.today { border-color: #ff879c; }
+button.day-cell.today .day-number, button.day-cell[aria-pressed="true"] .day-number { color: #ffa1b2; }
+button.day-cell .term-badge { color: #f5cb70; font-size: .72rem; }
+button.calendar-level {
+  padding-inline: 0;
+  width: 100%;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  font-size: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+button.calendar-level::after { content: '›'; margin-inline-start: auto; color: currentColor; }
+.calendar button:focus-visible { outline: 2px solid #a1e1ff; outline-offset: 1px; z-index: 2; }
+.calendar .zoom-btn[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .25rem; }
+.zoom-card { position: relative; min-width: 0; }
+.zoom-card-header { flex-wrap: wrap; }
+.zoom-card .calendar-level::before { content: ''; position: absolute; inset: 0; }
+.zoom-card .calendar-level { flex-wrap: wrap; }
+@container (max-width: 14.5rem) {
+  .month-card .days-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@container (max-width: 11.5rem) {
+  .month-card .days-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .calendar .months-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .calendar .month-card { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar *, .date-detail-overlay { transition: none; animation: none; }
+}
+
+.today-dates, .current-date-info .lvlv-pillars, .current-date-info .bazi-pillars {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: .45rem;
+}
+.today-dates span, .current-date-info .lvlv-pillars span, .current-date-info .bazi-pillar,
+.xiali-year span { white-space: nowrap; }
+.calendar-header, .current-date-info, .xiali-ref { min-width: 0; text-wrap: balance; }
+@media (max-width: 640px) {
+  .current-date-info { padding: .95rem .5rem; gap: .7rem; }
+  .current-date-info .bazi-pillars, .current-date-info .lvlv-pillars, .current-date-info .xiali-ref {
+    margin-left: 0; padding-left: 0; border-left: 0; font-size: .875rem;
+  }
+  .current-date-info .lvlv-pillars { gap: .2rem; }
+  .current-date-info .lvlv-pillar { font-size: .8rem; padding-inline: .18rem; }
+  .current-date-info .xiali-ref { font-size: .8rem; }
+  .today-dates { font-size: .875rem; gap: .25rem; }
+}
+@media (max-width: 359px) {
+  .current-date-info .today-dates { display: grid; grid-template-columns: 1fr; }
+  .today-dates span[aria-hidden] { display: none; }
+  .today-dates span:first-child::before { content: '公历　'; }
+  .today-dates span:last-child::before { content: '皇极　'; }
+}
+.mapping-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #c5c2b6;
+  text-align: center;
+  font-size: .875rem;
+  text-wrap: balance;
+}

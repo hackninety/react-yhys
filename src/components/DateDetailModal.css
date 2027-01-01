@@ -1006,3 +1006,17 @@
   }
 }
 
+body:has(.date-detail-overlay[open]) { overflow: hidden; }
+.date-detail-overlay[open] {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-text);
+  overscroll-behavior: contain;
+}
+.date-detail-overlay .close-btn { min-width: 44px; min-height: 44px; }
+.date-detail-overlay button:focus-visible { outline: 2px solid #a1e1ff; outline-offset: 2px; }

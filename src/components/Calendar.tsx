@@ -1,3 +1,4 @@
+import { CalendarGrid } from './CalendarGrid'
 import { useState, useMemo, useCallback, useEffect, useSyncExternalStore } from 'react'
 import {
   buildYear,
@@ -81,6 +82,7 @@ export default function Calendar({
 }: CalendarProps) {
   // 日期详情弹出卡片状态
   const [selectedDateInfo, setSelectedDateInfo] = useState<{
+    dayIndex: number
     date: Date
     huangjiYear: number
   } | null>(null)
@@ -411,10 +413,10 @@ export default function Calendar({
       {/* 今日信息栏 */}
       <div className="current-date-info">
         <span className="today-label">今日</span>
-        <span>
-          {todayInfo.year}年{String(todayInfo.month).padStart(2, '0')}月{String(todayInfo.day).padStart(2, '0')}日
-          {' → '}
-          {todayInfo.huangjiSui}年{String(todayInfo.termInfo.huangji.month + 1).padStart(2, '0')}月{String(todayInfo.termInfo.huangji.dayOfMonth).padStart(2, '0')}日
+        <span className="today-dates">
+          <span>{todayInfo.year}年{String(todayInfo.month).padStart(2, '0')}月{String(todayInfo.day).padStart(2, '0')}日</span>
+          <span aria-hidden="true">→</span>
+          <span>{todayInfo.huangjiSui}年{String(todayInfo.termInfo.huangji.month + 1).padStart(2, '0')}月{String(todayInfo.termInfo.huangji.dayOfMonth).padStart(2, '0')}日</span>
         </span>
         <span className="bazi-pillars">
           <span className="bazi-pillar">{todayInfo.huangjiYearJiazi}年</span>
@@ -458,7 +460,7 @@ export default function Calendar({
           </button>
         </span>
         <span className="xiali-ref">
-          <span className="xiali-year">（夏历：{todayInfo.yearGanZhi}年 {getMonthGanZhi(todayInfo.date)}月 {todayInfo.dayGanZhi}日 {todayInfo.hourGanZhi}时）</span>
+          <span className="xiali-year">夏历　<span>{todayInfo.yearGanZhi}年</span> <span>{getMonthGanZhi(todayInfo.date)}月</span> <span>{todayInfo.dayGanZhi}日</span> <span>{todayInfo.hourGanZhi}时</span></span>
         </span>
       </div>
 
@@ -466,7 +468,7 @@ export default function Calendar({
       <div className="zoom-selector">
         {ZOOM_LEVELS.map((level) => (
           <button
-            key={level}
+            key={level} aria-pressed={level === zoomLevel}
             className={`zoom-btn ${level === zoomLevel ? 'active' : ''}`}
             onClick={() => handleLevelChange(level)}
           >
@@ -503,15 +505,14 @@ export default function Calendar({
               <div
                 key={hui.index}
                 className={`month-card hui-card`}
-                onClick={() => handleZoomIn(hui.index)}
               >
-                <h3 className="month-title">
+                <h3><button type="button" onClick={() => handleZoomIn(hui.index)} className="calendar-level month-title">
                   月{EARTHLY_BRANCHES[hui.index]}
                   <span className="month-pinyin">{hui.branchPinyin}</span>
                   <span className="month-number">第{hui.index + 1}会</span>
-                </h3>
+                </button></h3>
 
-                <div className="days-grid yuns-grid" onClick={(e) => e.stopPropagation()}>
+                <CalendarGrid className="yuns-grid" label={`第${hui.index + 1}会，各运`}>
                   {hui.yuns.map((yun) => {
                     // 计算全局运编号
                     const globalYunNumber = hui.index * 30 + yun.index + 1
@@ -534,8 +535,8 @@ export default function Calendar({
                     const descStr = specialDatesArr.map(d => d.description ? `【${d.name}】\n${d.description}` : `【${d.name}】`).join('\n\n')
 
                     return (
-                      <div
-                        key={yun.index}
+                      <button type="button" tabIndex={-1}
+                        key={yun.index} aria-label={`第${globalYunNumber}运 ${termName || ""}`} aria-current={isCurrentYun ? "true" : undefined}
                         className={`day-cell yun-cell ${hasTerm ? 'has-term' : ''} ${mainSpecialDate ? 'special-date' : ''} ${isCurrentYun ? 'current-yun' : ''}`}
                         style={mainSpecialDate ? getSpecialDateStyle(mainSpecialDate) : undefined}
                         title={`第${globalYunNumber}星（运） · ${shiStart}-${shiEnd}辰（世） · 年${(yun.yearStart % TOTAL_YEARS) + 1}-${(yun.yearEnd % TOTAL_YEARS) + 1}${descStr ? ` · ${descStr}` : ''}${isCurrentYun ? ' · 【今年所在运 · 火德】' : ''}`}
@@ -562,10 +563,10 @@ export default function Calendar({
                         {isCurrentYun && (
                           <span className="current-yun-badge">今·火</span>
                         )}
-                      </div>
+                      </button>
                     )
                   })}
-                </div>
+                </CalendarGrid>
 
                 <div className="hui-info">
                   <span className="hui-years">{yunStart}-{yunEnd}运</span>
@@ -614,9 +615,8 @@ export default function Calendar({
                     key={shi.index}
                     className={`month-card shi-card ${mainSpecialShi ? 'special-shi' : ''}`}
                     style={shiCardStyle}
-                    onClick={() => handleZoomIn(shi.index)}
                   >
-                    <h3 className="month-title">
+                    <h3><button type="button" onClick={() => handleZoomIn(shi.index)} className="calendar-level month-title">
                       辰{EARTHLY_BRANCHES[shi.index]}
                       <span className="month-pinyin">{shi.branchPinyin}</span>
                       <span className="month-number">第{globalShiNumber}世</span>
@@ -649,9 +649,9 @@ export default function Calendar({
                           </span>
                         )})
                       })()}
-                    </h3>
+                    </button></h3>
 
-                    <div className="days-grid nians-grid" onClick={(e) => e.stopPropagation()}>
+                    <CalendarGrid className="nians-grid" label={`第${globalShiNumber}世，各岁`}>
                       {shi.nians.map((nian) => {
                         const hasTerm = nian.index === 0 || nian.index === 15
                         const termName = nian.index === 0 ? shi.termStart : (nian.index === 15 ? shi.termEnd : null)
@@ -670,8 +670,8 @@ export default function Calendar({
                         const descStr = specialDatesForNian.map(d => d.description ? `【${d.name}】\n${d.description}` : `【${d.name}】`).join('\n\n')
 
                         return (
-                          <div
-                            key={nian.index}
+                          <button type="button" tabIndex={-1}
+                            key={nian.index} aria-label={`第${globalYearNumber}年，${jiazi}，${formatGregorianYear(globalYearNumber)}`} aria-current={isCurrentHuangjiYear ? "true" : undefined}
                             className={`day-cell nian-cell ${hasTerm ? 'has-term' : ''} ${mainSpecialNian ? 'special-date' : ''} ${isCurrentHuangjiYear ? 'current-year' : ''}`}
                             style={mainSpecialNian ? getSpecialDateStyle(mainSpecialNian) : undefined}
                             title={`岁${jiazi} · 第${globalYearNumber}年 · ${formatGregorianYear(globalYearNumber)}${descStr ? ` · ${descStr}` : ''}${isCurrentHuangjiYear ? ' · 【今年】' : ''}`}
@@ -704,10 +704,10 @@ export default function Calendar({
                             {isCurrentHuangjiYear && (
                               <span className="today-badge">今年</span>
                             )}
-                          </div>
+                          </button>
                         )
                       })}
-                    </div>
+                    </CalendarGrid>
 
                     <div className="hui-info">
                       <span className="hui-years">第{globalShiNumber}世</span>
@@ -733,6 +733,7 @@ export default function Calendar({
       ) : zoomLevel === 'nian' && yearData ? (
         // 年级视图：显示12月
         <div className="months-grid">
+          <p className="mapping-note">每节气固定 15 格。交节前后，公历日期可能重合或跳过。</p>
           {yearData.months.map((month) => {
             // 判断是否是当前皇极月
             // 判断是否是当前皇极年的当前月
@@ -776,7 +777,7 @@ export default function Calendar({
                   {isCurrentMonth && <span className="today-badge-small">今月</span>}
                 </h3>
 
-                <div className="days-grid">
+                <CalendarGrid className="" label={`第${month.index + 1}月，${monthGanZhi}月，方向键选择日期`}>
                   {month.days.map((day) => {
                     const termClass = day.termName ? SOLAR_TERM_CLASSES[day.termName] || '' : ''
                     const isToday = isCurrentMonth && day.dayOfMonth === todayInfo.termInfo.huangji.dayOfMonth
@@ -887,11 +888,16 @@ export default function Calendar({
                     const tooltip = tooltipParts.join('\n')
 
                     return (
-                      <div
+                      <button type="button" tabIndex={-1}
                         key={day.dayOfMonth}
+                        aria-label={`${gregorianDateStr}，皇极第${day.dayOfYear}日，${dayGanZhi}日，${SOLAR_TERMS[termIndex]}${day.isTermStart ? '交节' : '第' + (dayInTermOffset + 1) + '天'}${isToday ? '，今天' : ''}`}
+                        aria-haspopup="dialog"
+                        aria-current={isToday ? 'date' : undefined}
+                        aria-pressed={selectedDateInfo?.dayIndex === day.dayOfYear}
                         className={`day-cell ${day.isTermStart ? 'has-term' : ''} ${isToday ? 'today' : ''}`}
                         title={tooltip}
                         onClick={() => setSelectedDateInfo({
+                          dayIndex: day.dayOfYear,
                           date: targetDate,
                           huangjiYear: huangjiYearForDay
                         })}
@@ -903,11 +909,11 @@ export default function Calendar({
                             {day.termName}
                           </span>
                         )}
-                        {isToday && <div className="today-dot"></div>}
-                      </div>
+                        {isToday && <span aria-hidden="true" className="today-dot" />}
+                      </button>
                     )
                   })}
-                </div>
+                </CalendarGrid>
 
                 <div className="hui-info">
                   <span className="hui-years">第{month.index + 1}月</span>
@@ -958,10 +964,9 @@ export default function Calendar({
                     key={item.index}
                     className={`zoom-card ${activeSpecialDate ? 'special-yun' : ''} ${isCurrentHuangjiYearInShi || isCurrentYunInHui ? 'current-year' : ''}`}
                     style={activeSpecialDate ? { borderColor: activeSpecialDate.color, boxShadow: `0 0 12px ${activeSpecialDate.color}40` } : undefined}
-                    onClick={() => handleZoomIn(item.index)}
                   >
                     <div className="zoom-card-header">
-                      <h3 className="zoom-card-title">
+                      <h3><button type="button" onClick={() => handleZoomIn(item.index)} className="calendar-level zoom-card-title">
                         {zoomLevel === 'hui' ? (
                           <>星{yunStem}{globalYunNumber}</>
                         ) : zoomLevel === 'shi' ? (
@@ -985,7 +990,7 @@ export default function Calendar({
                             {activeSpecialDate.badge}
                           </span>
                         )}
-                      </h3>
+                      </button></h3>
                     </div>
 
                     <div className="zoom-card-info">
